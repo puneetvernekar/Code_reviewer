@@ -1,31 +1,35 @@
-# Ignore Python bytecode and cache
+# Python bytecode and cache
 __pycache__/
 *.py[cod]
+*.pyo
+*.pyd
 
-# Ignore virtual environment directories
+# Virtual environment directories
 .venv/
 env/
 venv/
 
-# Ignore environment variables file
+# Local environment configuration
 .env
+.local.env
 
-# Ignore node_modules
-node_modules/
-
-# Ignore FAISS index file
+# FAISS index and generated metadata
 *.faiss
-
-# Ignore Git directory
-.git/
-
-# Ignore Streamlit temporary files
-.streamlit/
-
-# Ignore logs and temporary files
-*.log
-*.tmp
-plan.md
+coderag_index.faiss
+faiss_index.bin
 metadata.npy
-test_env/
-*.npy
+
+# Logs
+*.log
+
+# Optional packaging artifacts
+build/
+dist/
+
+# Test and coverage output
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Streamlit temp files
+.streamlit/

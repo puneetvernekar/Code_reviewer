@@ -1,202 +1,98 @@
 # 🤖 Code_Reviewer: AI-Powered Code Retrieval & Assistance
 
-[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![CI Tests](https://github.com/Neverdecel/Code_Reviewer/actions/workflows/ci-tests.yml/badge.svg?branch=master)](https://github.com/Neverdecel/Code_Reviewer/actions/workflows/ci-tests.yml)
-
-> **Note**: This POC was innovative for its time, but modern tools like Cursor and Windsurf now apply this principle directly in IDEs. This remains an excellent educational project for understanding RAG implementation.
+> A compact RAG system that combines codebase search with Cohere-powered AI answers.
 
 ## ✨ What is Code_Reviewer?
 
-Code_Reviewer combines **Retrieval-Augmented Generation (RAG)** with AI to provide intelligent coding assistance. Instead of limited context windows, it indexes your entire codebase and provides contextual suggestions based on your complete project.
+Code_Reviewer is a retrieval-augmented assistant for code projects.
+It creates semantic embeddings of your code, stores them in FAISS, and uses those embeddings to find relevant code when a question is asked.
 
-### 🎯 Core Idea
+## 🔧 What it does
 
-Most coding assistants work with limited scope, but Code_Reviewer provides the full context of your project by:
-- **Real-time indexing** of your entire codebase using FAISS vector search
-- **Semantic code search** powered by Cohere embeddings
-- **Contextual AI responses** that understand your project structure
+- Indexes your codebase using Cohere embeddings
+- Stores vectors in a FAISS search index for fast similarity retrieval
+- Monitors your code directory for file changes
+- Finds the most relevant code snippets for a query
+- Uses Cohere chat to generate answers based on retrieved code context
+- Supports both a UI and CLI integration point
 
-## 🚀 Quick Start
+## 🧠 How it works
 
-### Prerequisites
-- Python 3.11+
-- Cohere API Key ([Get one here](https://dashboard.cohere.com/api-keys))
+1. Source files are read from the configured watch directory
+2. Code content is chunked and converted into embeddings
+3. Embeddings are normalized and added into the FAISS vector database
+4. Metadata is stored alongside each indexed snippet
+5. Incoming queries are converted into embeddings
+6. FAISS retrieves the nearest code vectors by similarity
+7. Retrieved code context is sent to Cohere for response generation
 
-### Installation
-
-```bash
-# Clone the repository
-git clone https://github.com/your-username/CodeRAG.git
-cd Code_Reviewer
-
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\\Scripts\\activate
-
-# Install dependencies (installs the package with dev extras)
-pip install -r requirements.txt
-
-# Configure environment
-cp example.env .env
-# Edit .env with your Cohere API key and settings
-```
-
-> The requirements file simply references `-e .[dev]`; feel free to run
-> `pip install -e .[dev]` directly if you prefer editable installs.
-
-### Configuration
-
-Create a `.env` file with your settings:
-
-```env
-COHERE_API_KEY=your_cohere_api_key_here
-COHERE_EMBEDDING_MODEL=embed-english-v3.0
-WATCHED_DIR=/path/to/your/code/directory
-FAISS_INDEX_FILE=./code_reviewer_index.faiss
-EMBEDDING_DIM=1024
-```
-
-### Running Code_Reviewer
-
-```bash
-# Start the backend (indexing and monitoring)
-python main.py
-
-# In a separate terminal, start the web interface
-streamlit run app.py
-
-# Query the local index from the terminal (after indexing completes)
-code_reviewer-cli "how is faiss configured?"
-```
-
-## 📖 How It Works
+### Pictorial flow
 
 ```mermaid
-graph LR
-    A[Code Files] --> B[File Monitor]
-    B --> C[Cohere Embeddings]
-    C --> D[FAISS Vector DB]
-    E[User Query] --> F[Semantic Search]
-    D --> F
-    F --> G[Retrieved Context]
-    G --> H[Cohere Chat]
-    H --> I[AI Response]
+graph TD
+    CodeFiles[Code Files] --> Monitor[File Monitor]
+    Monitor --> Embeddings[Cohere Embeddings]
+    Embeddings --> FAISS[FAISS Vector DB]
+    UserQuery[User Query] --> Search[Semantic Search]
+    FAISS --> Search
+    Search --> Context[Retrieved Code Context]
+    Context --> Chat[Cohere Chat API]
+    Chat --> Response[AI Answer]
 ```
 
-1. **Indexing**: Code_Reviewer monitors your code directory and generates embeddings for Python files
-2. **Storage**: Embeddings are stored in a FAISS vector database with metadata
-3. **Search**: User queries are embedded and matched against the code database
-4. **Generation**: Retrieved code context is sent to GPT models for intelligent responses
-
-## 🛠️ Architecture
+## 📁 Architecture
 
 ```
 Code_Reviewer/
-├── 🧠 code_reviewer/           # Core RAG functionality
-│   ├── config.py         # Environment configuration
-│   ├── embeddings.py     # Cohere embedding generation
-│   ├── index.py          # FAISS vector operations
-│   ├── search.py         # Semantic code search
-│   └── monitor.py        # File system monitoring
-├── 🌐 app.py            # Streamlit web interface
-├── 🔧 main.py           # Backend indexing service
-├── 🔗 code_reviewer/prompt_flow.py    # RAG pipeline orchestration
-└── 📋 requirements.txt   # Dependencies
+├── code_reviewer/              # Core package
+│   ├── config.py               # Load env and settings
+│   ├── embeddings.py           # Generate Cohere vectors
+│   ├── index.py                # Manage FAISS index
+│   ├── search.py               # Search index for matches
+│   ├── monitor.py              # Watch files and trigger reindex
+│   └── prompt_flow.py          # Orchestrate RAG requests
+├── app.py                      # Streamlit interface
+├── main.py                     # Indexing and monitoring runner
+├── scripts/                    # Helper scripts
+├── tests/                      # Validation tests
+├── example.env                 # Sample configuration
+├── .env                        # Local configuration file
+├── requirements.txt            # Runtime dependencies
+└── pyproject.toml              # Package metadata and tooling
 ```
 
-### Key Components
+## ✅ Main features
 
-- **🔍 Vector Search**: FAISS-powered similarity search for code retrieval
-- **🎯 Smart Embeddings**: Cohere embeddings capture semantic code meaning
-- **📡 Real-time Updates**: Watchdog monitors file changes for live indexing
-- **💬 Conversational UI**: Streamlit interface with chat-like experience
+- **Semantic code search**: Finds code that matches intent, not only keywords
+- **Vectorized indexing**: Uses FAISS for fast nearest-neighbor lookup
+- **Real-time updates**: Reacts to source changes and refreshes the index
+- **Cohere integration**: Uses Cohere for embeddings and chat-based responses
+- **Context-aware answers**: Returns responses grounded in actual project code
+- **Modular design**: Clean separation of config, indexing, search, monitoring, and response orchestration
 
-## 🎪 Usage Examples
+## 🔍 Key components
 
-### Ask About Your Code
-```
-"How does the FAISS indexing work in this codebase?"
-"Where is error handling implemented?"
-"Show me examples of the embedding generation process"
-```
+- `code_reviewer/config.py`: Loads environment config and index settings
+- `code_reviewer/embeddings.py`: Creates embeddings from code text
+- `code_reviewer/index.py`: Builds and updates the FAISS vector store
+- `code_reviewer/search.py`: Searches the index for relevant snippets
+- `code_reviewer/monitor.py`: Watches files and triggers reindexing
+- `code_reviewer/prompt_flow.py`: Packages search results into a Cohere prompt
+- `app.py`: Provides a chat-like interface for questions
+- `main.py`: Runs indexing and monitoring in the background
 
-### Get Improvements
-```
-"How can I optimize the search performance?"
-"What are potential security issues in this code?"
-"Suggest better error handling for the monitor module"
-```
+## 💡 Conceptual usage
 
-### Debug Issues
-```
-"Why might the search return no results?"
-"How do I troubleshoot Cohere connection issues?"
-"What could cause indexing to fail?"
-```
+- Ask questions about how the code works
+- Retrieve relevant implementation snippets
+- Get AI-assisted suggestions grounded in your codebase
+- Verify project structure and logic through natural-language queries
 
-## ⚙️ Development
+## 📌 Notes
 
-### Code Quality Tools
+- `example.env` is a template for configuration
+- `.env` is the actual local config consumed by the app
+- `requirements.txt` is used for dependency installation
+- `pyproject.toml` defines the package, dependencies, and tooling
 
-```bash
-# Install pre-commit hooks
-pip install pre-commit
-pre-commit install
-pre-commit run --all-files
-```
 
-### Testing
-
-```bash
-# Test FAISS index functionality
-python tests/test_faiss.py
-
-# Test individual components
-python scripts/initialize_index.py
-python scripts/run_monitor.py
-```
-
-## 🐛 Troubleshooting
-
-### Common Issues
-
-**Search returns no results**
-- Check if indexing completed: look for `code_reviewer_index.faiss` file
-- Verify Cohere API key is working
-- Ensure your query relates to indexed Python files
-
-**Cohere API errors**
-- Verify API key in `.env` file
-- Check API usage limits and billing
-- Ensure model names are correct (gpt-4, text-embedding-ada-002)
-
-**File monitoring not working**
-- Check `WATCHED_DIR` path in `.env`
-- Ensure directory contains `.py` files
-- Look for error logs in console output
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Make your changes with proper error handling and type hints
-4. Run code quality checks (`pre-commit run --all-files`)
-5. Commit your changes (`git commit -m 'Add amazing feature'`)
-6. Push to the branch (`git push origin feature/amazing-feature`)
-7. Open a Pull Request
-
-## 📄 License
-
-This project is licensed under the Apache License 2.0 - see the [LICENSE](LICENSE-2.0.txt) file for details.
-
-## 🙏 Acknowledgments
-
-- [Cohere](https://cohere.com/) for embedding and chat models
-- [Facebook AI Similarity Search (FAISS)](https://github.com/facebookresearch/faiss) for vector search
-- [Streamlit](https://streamlit.io/) for the web interface
-- [Watchdog](https://github.com/gorakhargosh/watchdog) for file monitoring
-
----
-
-**⭐ If this project helps you, please give it a star!**

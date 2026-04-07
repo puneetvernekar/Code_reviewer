@@ -13,7 +13,7 @@ handlers: list[logging.Handler] = [logging.StreamHandler()]
 try:
     # Enable file logging only if environment allows it
     if os.getenv("CODE_REVIEWER_ENABLE_FILE_LOGS", "1") == "1":
-        handlers.append(logging.FileHandler("code_reviewer.log", encoding="utf-8"))
+        handlers.append(logging.FileHandler("client.log", encoding="utf-8"))
 except Exception:
     # Ignore file handler failures (e.g., read-only FS)
     pass
