@@ -90,7 +90,6 @@ Code_Reviewer/
 
 ## 📌 Notes
 
-- `example.env` is a template for configuration
 - `.env` is the actual local config consumed by the app
 - `requirements.txt` is used for dependency installation
 - `pyproject.toml` defines the package, dependencies, and tooling
