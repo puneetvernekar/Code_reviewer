@@ -101,7 +101,7 @@ Code_Reviewer/
 │   └── monitor.py        # File system monitoring
 ├── 🌐 app.py            # Streamlit web interface
 ├── 🔧 main.py           # Backend indexing service
-├── 🔗 prompt_flow.py    # RAG pipeline orchestration
+├── 🔗 code_reviewer/prompt_flow.py    # RAG pipeline orchestration
 └── 📋 requirements.txt   # Dependencies
 ```
 

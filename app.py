@@ -5,7 +5,7 @@ import streamlit as st
 import cohere
 
 from code_reviewer.config import COHERE_API_KEY
-from prompt_flow import execute_rag_flow
+from code_reviewer.prompt_flow import execute_rag_flow
 
 # Configure logging for Streamlit
 # Use force=True to ensure Streamlit's default handlers don't suppress ours
