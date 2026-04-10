@@ -1,0 +1,10 @@
+2024-03-15 14:23:44.100 INFO  Total (no discount): 99.99
+2024-03-15 14:23:44.200 INFO  Applying discount code: BLACKFRIDAY
+2024-03-15 14:23:44.210 ERROR Unhandled exception in process_order
+Traceback (most recent call last):
+  File "app.py", line 30, in <module>
+    print("Total (BLACKFRIDAY):", process_order(c, discount_code="BLACKFRIDAY"))
+  File "app.py", line 13, in process_order
+    total = subtotal * (1 - discount.rate)
+                            ^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'rate'

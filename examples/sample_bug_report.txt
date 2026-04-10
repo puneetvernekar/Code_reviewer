@@ -1,0 +1,16 @@
+Title: app.py crashes with AttributeError when using unknown discount code
+
+Description:
+When process_order() is called with a discount code that doesn't exist
+(e.g. "BLACKFRIDAY"), it crashes instead of handling the missing code.
+
+Steps to Reproduce:
+1. Create a Cart and add items.
+2. Call process_order(cart, discount_code="BLACKFRIDAY")
+3. Observe crash.
+
+Expected Behavior:
+Should either skip the discount or return an error.
+
+Actual Behavior:
+AttributeError: 'NoneType' object has no attribute 'rate'
