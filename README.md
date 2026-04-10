@@ -1,97 +1,102 @@
-# 🤖 Code_Reviewer: AI-Powered Code Retrieval & Assistance
+# Bug Analyzer — Multi-Agent Bug Analysis Pipeline
 
-> A compact RAG system that combines codebase search with Cohere-powered AI answers.
+> Feed it a bug report + logs + a repo, and it diagnoses the issue, writes a reproduction script, and proposes a fix.
 
-## ✨ What is Code_Reviewer?
+## What it does
 
-Code_Reviewer is a retrieval-augmented assistant for code projects.
-It creates semantic embeddings of your code, stores them in FAISS, and uses those embeddings to find relevant code when a question is asked.
+- Indexes your Python codebase into a FAISS vector store using Cohere embeddings
+- Runs a 3-agent pipeline: **Diagnosis → Reproduction → Fix Planner**
+- Each agent uses RAG (retrieval-augmented generation) to pull relevant source code from the index
+- Outputs a structured report with root cause, repro script, patch plan and risk assessment
 
-## 🔧 What it does
+## How it works
 
-- Indexes your codebase using Cohere embeddings
-- Stores vectors in a FAISS search index for fast similarity retrieval
-- Monitors your code directory for file changes
-- Finds the most relevant code snippets for a query
-- Uses Cohere chat to generate answers based on retrieved code context
-- Supports both a UI and CLI integration point
+1. Python files from the target repo are embedded via Cohere and stored in FAISS
+2. **Diagnosis Agent** parses the bug report + logs → extracts error signatures, stack traces, failure surface, severity, and ranked hypotheses
+3. **Reproducer Agent** queries the index for relevant code, then generates a self-contained reproduction script (optionally executes it)
+4. **Fix Planner Agent** combines diagnosis + reproduction output + retrieved code → proposes root cause, patch steps, validation steps and a risk assessment
+5. A formatted report is printed to the terminal and saved to `bug_analysis_report.txt`
 
-## 🧠 How it works
-
-1. Source files are read from the configured watch directory
-2. Code content is chunked and converted into embeddings
-3. Embeddings are normalized and added into the FAISS vector database
-4. Metadata is stored alongside each indexed snippet
-5. Incoming queries are converted into embeddings
-6. FAISS retrieves the nearest code vectors by similarity
-7. Retrieved code context is sent to Cohere for response generation
-
-### Pictorial flow
+### Flow
 
 ```mermaid
 graph TD
-    CodeFiles[Code Files] --> Monitor[File Monitor]
-    Monitor --> Embeddings[Cohere Embeddings]
-    Embeddings --> FAISS[FAISS Vector DB]
-    UserQuery[User Query] --> Search[Semantic Search]
-    FAISS --> Search
-    Search --> Context[Retrieved Code Context]
-    Context --> Chat[Cohere Chat API]
-    Chat --> Response[AI Answer]
+    BugReport[Bug Report] --> Diag[Diagnosis Agent]
+    Logs[Log File] --> Diag
+    Repo[Repository] --> Index[Cohere Embeddings + FAISS]
+    Index --> Repro[Reproducer Agent]
+    Index --> Fix[Fix Planner Agent]
+    Diag --> Repro
+    Repro --> Fix
+    Fix --> Report[Bug Analysis Report]
 ```
 
-## 📁 Architecture
+## Project structure
 
 ```
-Code_Reviewer/
-├── code_reviewer/              # Core package
-│   ├── config.py               # Load env and settings
-│   ├── embeddings.py           # Generate Cohere vectors
-│   ├── index.py                # Manage FAISS index
-│   ├── search.py               # Search index for matches
-│   ├── monitor.py              # Watch files and trigger reindex
-│   └── prompt_flow.py          # Orchestrate RAG requests
-├── app.py                      # Streamlit interface
-├── main.py                     # Indexing and monitoring runner
-├── scripts/                    # Helper scripts
-├── tests/                      # Validation tests
-├── example.env                 # Sample configuration
-├── .env                        # Local configuration file
-├── requirements.txt            # Runtime dependencies
-└── pyproject.toml              # Package metadata and tooling
+Code_Context/
+├── main.py                          # CLI entry point — runs the full pipeline
+├── bug_analyzer/                    # core package
+│   ├── config.py                    # loads settings from .env
+│   ├── models.py                    # dataclasses for agent outputs
+│   ├── utils.py                     # LLM wrapper, JSON extraction, repo indexing
+│   ├── orchestrator.py              # chains the 3 agents together
+│   └── agents/
+│       ├── diagnosis_agent.py       # triage + log analysis
+│       ├── reproducer_agent.py      # repro script generation & execution
+│       └── fix_planner_agent.py     # root cause + patch plan
+├── code_reviewer/                   # RAG retrieval layer (shared)
+│   ├── config.py                    # env vars, embedding model, FAISS paths
+│   ├── embeddings.py                # Cohere embedding generation with retry
+│   ├── index.py                     # FAISS index + metadata management
+│   └── search.py                    # semantic search over indexed code
+├── examples/
+│   ├── sample_bug_report.txt        # example bug report input
+│   ├── sample_logs.txt              # example log file input
+│   └── sample_repo/                 # example target repo with a known bug
+│       ├── app.py
+│       └── cart.py
+├── .env.example                     # sample config — copy to .env
+├── requirements.txt                 # pip install -e .[dev]
+└── pyproject.toml                   # package metadata and tooling
 ```
 
-## ✅ Main features
+## Setup
 
-- **Semantic code search**: Finds code that matches intent, not only keywords
-- **Vectorized indexing**: Uses FAISS for fast nearest-neighbor lookup
-- **Real-time updates**: Reacts to source changes and refreshes the index
-- **Cohere integration**: Uses Cohere for embeddings and chat-based responses
-- **Context-aware answers**: Returns responses grounded in actual project code
-- **Modular design**: Clean separation of config, indexing, search, monitoring, and response orchestration
+1. Copy `.env.example` to `.env` and add your Cohere API key
+2. Install dependencies:
+   ```
+   pip install -e .[dev]
+   ```
 
-## 🔍 Key components
+## Usage
 
-- `code_reviewer/config.py`: Loads environment config and index settings
-- `code_reviewer/embeddings.py`: Creates embeddings from code text
-- `code_reviewer/index.py`: Builds and updates the FAISS vector store
-- `code_reviewer/search.py`: Searches the index for relevant snippets
-- `code_reviewer/monitor.py`: Watches files and triggers reindexing
-- `code_reviewer/prompt_flow.py`: Packages search results into a Cohere prompt
-- `app.py`: Provides a chat-like interface for questions
-- `main.py`: Runs indexing and monitoring in the background
+Run with defaults from `.env`:
+```
+python main.py
+```
 
-## 💡 Conceptual usage
+Or specify paths explicitly:
+```
+python main.py --repo ./myproject --bug-report bug.txt --logs app.log
+```
 
-- Ask questions about how the code works
-- Retrieve relevant implementation snippets
-- Get AI-assisted suggestions grounded in your codebase
-- Verify project structure and logic through natural-language queries
+Add `--execute-reproduction` to actually run the generated repro script.
 
-## 📌 Notes
+The report is saved automatically to `bug_analysis_report.txt` in the project directory.
 
-- `.env` is the actual local config consumed by the app
-- `requirements.txt` is used for dependency installation
-- `pyproject.toml` defines the package, dependencies, and tooling
+## Key dependencies
+
+- **cohere** — embeddings + LLM chat
+- **faiss-cpu** — vector similarity search
+- **numpy** — array operations
+- **python-dotenv** — .env file loading
+- **tenacity** — retry logic for API calls
+
+## Notes
+
+- The sample repo in `examples/sample_repo/` has an intentional bug (missing null check on discount lookup) for testing the pipeline
+- `.env` must contain a valid `COHERE_API_KEY` for anything to work
+- The FAISS index and `metadata.npy` are regenerated on each run
 
 
