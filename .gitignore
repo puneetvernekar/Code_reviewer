@@ -30,6 +30,7 @@ dist/
 .pytest_cache/
 .coverage
 htmlcov/
+bug_analyzer.egg-info/
 
 # Streamlit temp files
 .streamlit/

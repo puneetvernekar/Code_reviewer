@@ -1,8 +1,5 @@
-"""ReproducerAgent – generates (and optionally runs) a minimal reproduction script.
-
-Uses the code_reviewer RAG pipeline (via search_repo) to find relevant source
-code when a repository has been indexed.
-"""
+# reproducer agent — generates (and optionally runs) a minimal repro script
+# uses the code_reviewer RAG pipeline via search_repo to find relevant source code
 
 from __future__ import annotations
 
@@ -42,17 +39,9 @@ Return a single JSON object – no extra text:
 
 
 class ReproducerAgent:
-    """Generate a reproduction script and optionally execute it.
+    # generates a reproduction script, optionally executes it
 
-    Uses code_reviewer's search_code() (via search_repo()) to retrieve
-    relevant source files as context for the LLM.
-    """
-
-    def run(
-        self,
-        diagnosis: DiagnosisResult,
-        execute: bool = False,
-    ) -> ReproductionResult:
+    def run(self, diagnosis, execute=False):
         user_prompt = (
             "=== DIAGNOSIS ===\n"
             f"Title: {diagnosis.title}\n"
@@ -70,7 +59,7 @@ class ReproducerAgent:
             + f"\nSummary: {diagnosis.summary}\n"
         )
 
-        # Use the RAG search pipeline to find relevant source code
+        # search the indexed repo for relevant source code
         query = f"{diagnosis.failure_surface} {' '.join(diagnosis.error_signatures[:2])}"
         code_context = search_repo(query, k=5)
         if code_context:
@@ -97,8 +86,8 @@ class ReproducerAgent:
         return result
 
     @staticmethod
-    def _execute_script(result: ReproductionResult) -> ReproductionResult:
-        """Run the reproduction script in a temporary directory."""
+    def _execute_script(result):
+        # run the repro script in a temp directory
         try:
             with tempfile.TemporaryDirectory(prefix="bug_repro_") as tmpdir:
                 script_path = os.path.join(tmpdir, "repro.py")

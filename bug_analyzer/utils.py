@@ -1,4 +1,4 @@
-"""Shared utilities: LLM wrapper, JSON extraction, and repo indexing (reuses code_reviewer)."""
+# shared helpers — LLM wrapper, JSON extraction, repo indexing (reuses code_reviewer)
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ _client: cohere.ClientV2 | None = None
 
 
 def get_cohere_client() -> cohere.ClientV2:
+    # lazy singleton for the cohere client
     global _client
     if _client is None:
         if not COHERE_API_KEY:
@@ -29,16 +30,8 @@ def get_cohere_client() -> cohere.ClientV2:
     return _client
 
 
-def call_llm(
-    system_prompt: str,
-    user_prompt: str,
-    temperature: float = 0.3,
-) -> str:
-    """Send a chat request to Cohere and return the assistant text.
-
-    Reuses the same prompt → LLM → response pattern from the old
-    prompt_flow.execute_rag_flow(), but generalised for any agent.
-    """
+def call_llm(system_prompt, user_prompt, temperature=0.3):
+    # send a chat request to cohere, return the assistant text
     client = get_cohere_client()
     logger.debug("LLM request (%d system chars, %d user chars)",
                  len(system_prompt), len(user_prompt))
@@ -55,9 +48,10 @@ def call_llm(
     return text
 
 
-def extract_json(text: str) -> dict | list:
-    """Best-effort extraction of a JSON object/array from LLM output."""
-    # 1. Try fenced code block
+def extract_json(text):
+    # try to pull a JSON object or array out of LLM output
+
+    # try fenced code block first
     match = re.search(r"```(?:json)?\s*\n(.*?)\n```", text, re.DOTALL)
     if match:
         try:
@@ -65,7 +59,7 @@ def extract_json(text: str) -> dict | list:
         except json.JSONDecodeError:
             pass
 
-    # 2. Try outermost { … }
+    # try outermost { ... }
     start = text.find("{")
     end = text.rfind("}")
     if start != -1 and end != -1 and end > start:
@@ -74,7 +68,7 @@ def extract_json(text: str) -> dict | list:
         except json.JSONDecodeError:
             pass
 
-    # 3. Try outermost [ … ]
+    # try outermost [ ... ]
     start = text.find("[")
     end = text.rfind("]")
     if start != -1 and end != -1 and end > start:
@@ -86,27 +80,20 @@ def extract_json(text: str) -> dict | list:
     raise ValueError("No valid JSON found in LLM response")
 
 
-# ── Repo indexing & search (reuses code_reviewer RAG pipeline) ────────
-
+# dirs to skip when walking the repo
 _IGNORE_DIRS = {
     ".git", "__pycache__", "node_modules", ".venv", "venv",
     ".tox", "dist", "build", ".mypy_cache", ".pytest_cache",
 }
 
 
-def index_repository(repo_path: str) -> int:
-    """Walk *repo_path*, embed every .py file, and store in the FAISS index.
-
-    This reuses code_reviewer.embeddings + code_reviewer.index – the same
-    pipeline that the old main.py full_reindex() used.
-
-    Returns the number of files successfully indexed.
-    """
+def index_repository(repo_path):
+    # walk repo_path, embed every .py file, store in FAISS index
+    # returns number of files indexed
     import code_reviewer.config as cr_config
     from code_reviewer.embeddings import generate_embeddings
     from code_reviewer.index import add_to_index, clear_index, save_index
 
-    # Point the code_reviewer config at the provided repo
     cr_config.WATCHED_DIR = os.path.abspath(repo_path)
     clear_index()
 
@@ -126,7 +113,7 @@ def index_repository(repo_path: str) -> int:
                 if emb is not None:
                     add_to_index(emb, content, fname, fpath)
                     count += 1
-                time.sleep(0.5)  # rate-limit Cohere API
+                time.sleep(0.5)  # rate-limit cohere API
             except Exception:
                 logger.warning("Failed to index %s", fpath, exc_info=True)
 
@@ -135,15 +122,9 @@ def index_repository(repo_path: str) -> int:
     return count
 
 
-def search_repo(query: str, k: int = 5) -> str:
-    """Search the indexed repo for code relevant to *query*.
-
-    This reuses code_reviewer.search.search_code() – the same vector
-    search from the original architecture.
-
-    Returns a formatted string of matching code snippets, or "" if no
-    index is available.
-    """
+def search_repo(query, k=5):
+    # search the indexed repo for code relevant to query
+    # returns formatted string of matching snippets, or "" if nothing found
     from code_reviewer.search import search_code
 
     results = search_code(query, k=k)

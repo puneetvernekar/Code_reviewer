@@ -1,4 +1,4 @@
-"""Data models for the 3-agent bug analysis pipeline."""
+# data models for the 3-agent bug analysis pipeline
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Optional
 
 @dataclass
 class DiagnosisResult:
-    """Output of the Diagnosis Agent (triage + log analysis combined)."""
+    # output of the diagnosis agent (triage + log analysis combined)
     title: str = ""
     description: str = ""
     symptoms: list[str] = field(default_factory=list)
@@ -28,7 +28,7 @@ class DiagnosisResult:
 
 @dataclass
 class ReproductionResult:
-    """Output of the Reproduction Agent."""
+    # output of the reproduction agent
     script: str = ""
     executed: bool = False
     exit_code: Optional[int] = None
@@ -40,7 +40,7 @@ class ReproductionResult:
 
 @dataclass
 class FixPlan:
-    """Output of the Fix Planner Agent."""
+    # output of the fix planner agent
     root_cause: str = ""
     hypothesis: str = ""
     referenced_evidence: list[str] = field(default_factory=list)

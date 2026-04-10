@@ -8,6 +8,7 @@ All arguments fall back to .env values when not provided on the command line.
 """
 
 import argparse
+import io
 import json
 import logging
 import os
@@ -27,7 +28,6 @@ def parse_args() -> argparse.Namespace:
 examples:
   python main.py --repo ./myproject --bug-report bug.txt --logs app.log
   python main.py --repo ./myproject --bug-report bug.txt --logs app.log --execute-reproduction
-  python main.py --repo ./myproject --bug-report bug.txt --logs app.log -o report.json
 """,
     )
 
@@ -52,12 +52,6 @@ examples:
         default=os.getenv("EXECUTE_REPRODUCTION", "false").lower() in ("1", "true", "yes"),
         help="Actually run the generated reproduction script (default: false)",
     )
-    parser.add_argument(
-        "-o", "--output",
-        default=os.getenv("OUTPUT_PATH", ""),
-        help="Path to write the JSON report (optional)",
-    )
-
     return parser.parse_args()
 
 
@@ -94,9 +88,6 @@ def main() -> None:
     os.environ["BUG_REPORT_PATH"] = args.bug_report
     os.environ["LOGS_PATH"] = args.logs
     os.environ["EXECUTE_REPRODUCTION"] = str(args.execute_reproduction).lower()
-    if args.output:
-        os.environ["OUTPUT_PATH"] = args.output
-
     # Deferred imports – config.py reads os.environ at import time
     from bug_analyzer.orchestrator import Orchestrator  # noqa: E402
     from bug_analyzer.utils import index_repository  # noqa: E402
@@ -131,10 +122,16 @@ def main() -> None:
     # ── Output ────────────────────────────────────────────────────────
     orchestrator.print_report(report)
 
-    if args.output:
-        with open(args.output, "w", encoding="utf-8") as f:
-            json.dump(report, f, indent=2, default=str)
-        print(f"\nFull report saved to: {args.output}")
+    # Capture the same formatted report to a text file
+    report_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bug_analysis_report.txt")
+    buf = io.StringIO()
+    old_stdout = sys.stdout
+    sys.stdout = buf
+    orchestrator.print_report(report)
+    sys.stdout = old_stdout
+    with open(report_path, "w", encoding="utf-8") as f:
+        f.write(buf.getvalue())
+    print(f"\nFull report saved to: {report_path}")
 
 
 if __name__ == "__main__":

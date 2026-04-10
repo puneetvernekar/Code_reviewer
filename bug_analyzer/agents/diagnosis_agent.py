@@ -1,4 +1,4 @@
-"""DiagnosisAgent – combines triage and log analysis in a single pass."""
+# diagnosis agent — combines triage and log analysis in one pass
 
 from __future__ import annotations
 
@@ -47,9 +47,9 @@ Return a single JSON object – no extra text:
 
 
 class DiagnosisAgent:
-    """Parse raw inputs, analyse logs, and produce a unified diagnosis."""
+    # parses raw inputs, analyses logs, produces a unified diagnosis
 
-    def run(self, bug_report_text: str, logs_text: str) -> DiagnosisResult:
+    def run(self, bug_report_text, logs_text):
         user_prompt = (
             "=== RAW BUG REPORT ===\n"
             f"{bug_report_text}\n\n"

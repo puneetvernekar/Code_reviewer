@@ -1,8 +1,5 @@
-"""FixPlannerAgent – proposes root cause, patch plan, and optional patch code.
-
-Uses the code_reviewer RAG pipeline (via search_repo) to find relevant source
-code when a repository has been indexed.
-"""
+# fix planner agent — proposes root cause, patch plan, and optional patch code
+# uses the code_reviewer RAG pipeline via search_repo for relevant source code
 
 from __future__ import annotations
 
@@ -48,17 +45,9 @@ Return a single JSON object – no extra text:
 
 
 class FixPlannerAgent:
-    """Synthesise diagnosis + reproduction into a root-cause analysis and fix plan.
+    # synthesises diagnosis + reproduction into root-cause analysis and fix plan
 
-    Uses code_reviewer's search_code() (via search_repo()) to retrieve
-    relevant source files as context.
-    """
-
-    def run(
-        self,
-        diagnosis: DiagnosisResult,
-        reproduction: ReproductionResult,
-    ) -> FixPlan:
+    def run(self, diagnosis, reproduction):
         user_prompt = (
             "=== DIAGNOSIS ===\n"
             f"Title: {diagnosis.title}\n"
@@ -82,7 +71,7 @@ class FixPlannerAgent:
             f"Notes: {reproduction.notes}"
         )
 
-        # Use the RAG search pipeline to find relevant source code
+        # search the indexed repo for relevant source code
         query = f"{diagnosis.failure_surface} {diagnosis.category} {' '.join(diagnosis.error_signatures[:2])}"
         code_context = search_repo(query, k=3)
         if code_context:

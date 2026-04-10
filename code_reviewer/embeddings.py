@@ -12,17 +12,19 @@ from code_reviewer.config import (
 
 logger = logging.getLogger(__name__)
 
-# Initialize Cohere client
-cohere_client = None
+# Initialize Cohere client lazily
+_cohere_client = None
 
-try:
-    import cohere
-    if not COHERE_API_KEY:
-        raise ValueError("Cohere API key not found in environment variables")
-    cohere_client = cohere.Client(api_key=COHERE_API_KEY)
-    logger.info(f"Cohere client initialized with model: {COHERE_EMBEDDING_MODEL}")
-except Exception as e:
-    logger.error(f"Failed to initialize Cohere client: {e}")
+
+def _get_cohere_client():
+    global _cohere_client
+    if _cohere_client is None:
+        import cohere
+        if not COHERE_API_KEY:
+            raise RuntimeError("COHERE_API_KEY is not set. Export it or add it to .env.")
+        _cohere_client = cohere.Client(api_key=COHERE_API_KEY)
+        logger.info(f"Cohere client initialized with model: {COHERE_EMBEDDING_MODEL}")
+    return _cohere_client
 
 
 def _chunk_text(text: str, max_chars: int = 4000) -> List[str]:
@@ -40,9 +42,8 @@ def _chunk_text(text: str, max_chars: int = 4000) -> List[str]:
 )
 def _embed_batch_cohere(inputs: List[str]) -> np.ndarray:
     """Call Cohere embeddings API. Returns shape (n, d)."""
-    if cohere_client is None:
-        raise RuntimeError("Cohere client not initialized")
-    response = cohere_client.embed(
+    client = _get_cohere_client()
+    response = client.embed(
         texts=inputs,
         model=COHERE_EMBEDDING_MODEL,
         input_type="search_document",  # Required for v3 models
@@ -65,8 +66,10 @@ def generate_embeddings(text: str) -> Optional[np.ndarray]:
     Returns:
         numpy array of embeddings or None if generation fails
     """
-    if cohere_client is None:
-        logger.error("Cohere client not initialized")
+    try:
+        _get_cohere_client()
+    except RuntimeError as e:
+        logger.error(str(e))
         return None
 
     if not text or not text.strip():
